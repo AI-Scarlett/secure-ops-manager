@@ -1,0 +1,4 @@
+interface:
+  display_name: "服务器与发布凭证管家"
+  short_description: "自动匹配并管理服务器、项目、签名证书和发布凭证关系"
+  default_prompt: "Use $secure-ops-manager to open or inspect the automatic local inventory, pair SSH keys and servers, and use the simplest selected connection method such as Tailscale SSH with only its IP."

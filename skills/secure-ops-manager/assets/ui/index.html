@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Secure Ops Manager</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">SO</div>
+        <div><strong>Secure Ops</strong><span>本地凭证与服务器管家</span></div>
+      </div>
+      <nav aria-label="主要导航">
+        <button class="nav-item active" data-view="overview">总览</button>
+        <button class="nav-item" data-view="scan">扫描</button>
+        <button class="nav-item" data-view="assets">凭证</button>
+        <button class="nav-item" data-view="projects">项目</button>
+        <button class="nav-item" data-view="servers">服务器</button>
+      </nav>
+      <div class="sidebar-foot">
+        <span id="mode-pill" class="pill">本地模式</span>
+        <small>不保存密码和私钥正文</small>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">运行总览</h1>
+          <p id="page-subtitle">检查项目、服务器和发布凭证的关联状态</p>
+        </div>
+        <div class="top-actions">
+          <span id="health-pill" class="health neutral">未初始化</span>
+          <button id="refresh-button" class="button ghost" type="button">刷新</button>
+        </div>
+      </header>
+
+      <section id="init-banner" class="init-banner hidden">
+        <div>
+          <strong>尚未建立管理注册表</strong>
+          <p>初始化只会创建一个权限受限的索引文件，不会导入或移动任何密钥。</p>
+        </div>
+        <button id="init-button" class="button primary" type="button">初始化管理器</button>
+      </section>
+
+      <section id="view-overview" class="view active">
+        <div id="metrics" class="metrics"></div>
+        <div class="grid two">
+          <article class="panel">
+            <div class="panel-head"><h2>健康检查</h2><span id="finding-count" class="count">0</span></div>
+            <div id="findings" class="empty">暂无检查结果</div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><h2>使用边界</h2></div>
+            <ul class="boundary-list">
+              <li>注册表只保存引用路径、指纹、到期时间和用途。</li>
+              <li>删除操作只删除管理记录，不删除真实文件。</li>
+              <li>服务器页面只预览 SSH 命令，不从网页直接登录。</li>
+              <li>整理文件始终复制并校验，原文件保留。</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-scan" class="view">
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>自动匹配扫描</h2><p>扫描保持只读，并自动推断项目、用途、SSH 配置关系和问题项。</p></div>
+          </div>
+          <form id="scan-form" class="form-grid">
+            <label class="wide">凭证扫描目录，每行一个
+              <textarea id="scan-roots" rows="3" placeholder="/Users/name/.appstoreconnect/private_keys&#10;/Users/name/Documents/certificates"></textarea>
+            </label>
+            <label class="wide">项目发现目录，每行一个
+              <textarea id="project-roots" rows="3" placeholder="/Users/name/Documents&#10;/Users/name/Developer"></textarea>
+              <span class="field-hint">只读取有界的项目标记和签名配置，不会把项目文件当作凭证登记。</span>
+            </label>
+            <label>最大深度<input id="scan-depth" type="number" min="1" max="20" value="6"></label>
+            <label class="check"><input id="scan-stores" type="checkbox"> 扫描系统签名身份元数据</label>
+            <div class="wide form-actions"><button class="button primary" type="submit">扫描并生成关系</button></div>
+          </form>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>自动匹配清单</h2><p id="scan-summary">高置信项会默认选中，冲突与未匹配项留给你修正。</p></div>
+            <div class="row-actions">
+              <button id="copy-agent-review" class="button small ghost hidden" type="button">复制 Agent 分析包</button>
+              <button id="select-high-matches" class="button small ghost hidden" type="button">重选高置信</button>
+              <button id="apply-matches" class="button small primary hidden" type="button">应用所选</button>
+              <span id="scan-count" class="count">0</span>
+            </div>
+          </div>
+          <div id="scan-results" class="empty">尚未执行扫描</div>
+        </article>
+      </section>
+
+      <section id="view-assets" class="view">
+        <article class="panel collapsible">
+          <div class="panel-head"><h2>手动登记引用</h2><span>不会读取凭证正文</span></div>
+          <form id="asset-form" class="form-grid">
+            <label>类型<select id="asset-kind"></select></label>
+            <label>来源<select id="asset-source"></select></label>
+            <label class="wide">路径或安全存储标识<input id="asset-locator" required placeholder="/absolute/path 或 Keychain/证书库标识"></label>
+            <label>显示名称<input id="asset-label" placeholder="生产 SSH 密钥"></label>
+            <label>标签<input id="asset-tags" placeholder="production,release"></label>
+            <div class="wide form-actions"><button class="button primary" type="submit">登记凭证引用</button></div>
+          </form>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><h2>已管理凭证</h2><span id="asset-count" class="count">0</span></div>
+          <div id="asset-list" class="empty">暂无凭证记录</div>
+        </article>
+      </section>
+
+      <section id="view-projects" class="view">
+        <article class="panel">
+          <div class="panel-head"><h2>新增或更新项目</h2></div>
+          <form id="project-form" class="form-grid">
+            <label>项目 ID<input id="project-id" required placeholder="lingglow"></label>
+            <label>显示名称<input id="project-name" placeholder="灵妆"></label>
+            <label class="wide">本地路径，每行一个<textarea id="project-paths" rows="2"></textarea></label>
+            <label class="wide">仓库地址，每行一个<textarea id="project-repos" rows="2"></textarea></label>
+            <div class="wide form-actions"><button class="button primary" type="submit">保存项目</button></div>
+          </form>
+        </article>
+        <div id="project-list" class="card-list empty">暂无项目记录</div>
+      </section>
+
+      <section id="view-servers" class="view">
+        <article class="panel">
+          <div class="panel-head"><h2 id="server-form-title">新增服务器</h2><button id="server-form-reset" class="button text hidden" type="button">取消编辑</button></div>
+          <form id="server-form" class="form-grid">
+            <label class="wide">连接方式
+              <select id="server-method">
+                <option value="tailscale-ssh">Tailscale SSH（只填 Tailscale IP）</option>
+                <option value="ssh">SSH 密钥</option>
+                <option value="ssh-config">已有 SSH Config</option>
+              </select>
+            </label>
+
+            <div id="server-fields-tailscale" class="connection-fields wide">
+              <label>Tailscale IP<input id="server-tailscale" placeholder="100.x.y.z" inputmode="decimal"></label>
+              <div class="connection-note">使用 <code>tailscale ssh</code> 连接，身份由 Tailscale 管理，不需要另选私钥。</div>
+            </div>
+
+            <div id="server-fields-ssh" class="connection-fields wide hidden">
+              <label>服务器 IP 或域名<input id="server-host" placeholder="10.0.0.8 或 example.com"></label>
+              <label>SSH 用户<input id="server-user" placeholder="deploy"></label>
+              <label>端口<input id="server-port" type="number" min="1" max="65535" value="22"></label>
+              <label>SSH 密钥对
+                <select id="server-credential"><option value="">自动发现或使用 SSH Agent</option></select>
+                <span id="server-key-hint" class="field-hint">页面打开后会自动扫描 ~/.ssh 并配对私钥与 .pub 公钥。</span>
+              </label>
+            </div>
+
+            <div id="server-fields-config" class="connection-fields wide hidden">
+              <label class="wide">SSH Config 别名<input id="server-alias" placeholder="prod-web"></label>
+              <div class="connection-note">会自动读取该别名的 HostName、User、Port 和 IdentityFile。</div>
+            </div>
+
+            <details class="advanced wide">
+              <summary>可选：项目、显示名称和部署信息</summary>
+              <div class="form-grid advanced-grid">
+                <label>服务器 ID<input id="server-id" placeholder="留空自动生成"></label>
+                <label>显示名称<input id="server-name" placeholder="生产网站"></label>
+                <label>公网 IP<input id="server-public" placeholder="8.8.8.8"></label>
+                <label>内网 IP<input id="server-private" placeholder="10.0.0.8"></label>
+                <label>附加 Tailscale IP<input id="server-overlay" placeholder="100.x.y.z"></label>
+                <label>关联项目<input id="server-projects" placeholder="project-a,project-b"></label>
+                <label>环境<input id="server-environment" value="production"></label>
+                <label>远端目录<input id="server-root" placeholder="/opt/app"></label>
+                <label>服务名称<input id="server-service" placeholder="app.service"></label>
+                <label>健康检查地址<input id="server-health" placeholder="https://example.com/health"></label>
+              </div>
+            </details>
+            <div class="wide form-actions"><button class="button primary" type="submit">保存服务器</button></div>
+          </form>
+        </article>
+        <div id="server-list" class="card-list empty">暂无服务器记录</div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

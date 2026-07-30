@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+.coverage
+registry.json
+audit.jsonl
+project-scan-cache.json
+service.stdout.log
+service.stderr.log
+
+# Local secrets and signing material must never enter source control.
+.env
+.env.*
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.mobileprovision
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
